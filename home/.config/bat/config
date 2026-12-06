@@ -1,0 +1,3 @@
+# Terminal renklerini kullan: tema değişince bat de değişir
+--theme=ansi
+--style=numbers,changes,header

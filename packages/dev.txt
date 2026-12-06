@@ -1,0 +1,10 @@
+# Geliştirme araç zinciri
+rustup
+clang
+mold
+sccache
+cargo-binstall
+bacon
+cargo-nextest
+mise
+uv

@@ -1,0 +1,292 @@
+#!/usr/bin/env bash
+# dot: dotfiles yönetim aracı
+#
+#   dot theme [isim]        temayı uygula (isimsiz: listele)
+#   dot wallpaper <dosya>   kendi duvar kağıdını ayarla  (dot wallpaper --reset: temanınkine dön)
+#   dot update              repo + sistem paketlerini güncelle, config'leri yeniden bağla
+#   dot reload              Hyprland ve kabuğu yeniden yükle
+#   dot keys                kısayolları listele
+#   dot doctor              kurulumu kontrol et
+#   dot edit                dotfiles reposunu editörde aç
+
+set -euo pipefail
+
+# Bu script repodaki home/.local/bin/dot dosyasına symlink'tir; repo yolunu oradan bul
+DOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+STATE="$HOME/.config/dot"
+CUR="$STATE/current"
+
+die() { printf 'dot: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---------------------------------------------------------------------------
+# Tema
+# ---------------------------------------------------------------------------
+theme_list() {
+  local active; active="$(cat "$STATE/theme-name" 2>/dev/null || true)"
+  for f in "$DOT"/themes/*.sh; do
+    local n; n="$(basename "$f" .sh)"
+    printf '%s %-8s %s\n' "$([[ $n == "$active" ]] && echo '●' || echo ' ')" "$n" "$(head -1 "$f" | sed 's/^# //')"
+  done
+}
+
+apply_gtk() {
+  local mode scheme gtk
+  mode="$(sed -n 's/^mode=//p' "$DOT/themes/$(cat "$STATE/theme-name" 2>/dev/null || echo gece).sh")"
+  have gsettings || return 0
+  if [[ $mode == light ]]; then scheme=prefer-light gtk=adw-gtk3
+  else scheme=prefer-dark gtk=adw-gtk3-dark; fi
+  {
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk"
+    gsettings set org.gnome.desktop.interface font-name 'Inter 11'
+    gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11'
+  } 2>/dev/null || true
+}
+
+# Açık terminallerin renklerini anında değiştirir (OSC 4/10/11/12 kaçış kodları)
+recolor_terminals() {
+  local seq="" i=0
+  for c in "$surface" "$red" "$green" "$yellow" "$accent" "$accent2" "$cyan" "$fg" \
+           "$overlay" "$red" "$green" "$yellow" "$accent" "$accent2" "$cyan" "$fg"; do
+    seq+="\e]4;${i};#${c}\e\\"
+    i=$((i + 1))
+  done
+  seq+="\e]10;#${fg}\e\\\e]11;#${bg}\e\\\e]12;#${accent}\e\\"
+  for pts in /dev/pts/[0-9]*; do
+    [[ -w $pts && -O $pts ]] && printf '%b' "$seq" >"$pts" 2>/dev/null || true
+  done
+}
+
+theme_apply() {
+  local name="$1" file="$DOT/themes/$1.sh"
+  [[ -f $file ]] || die "tema bulunamadı: $name  (mevcut: $(cd "$DOT/themes" && ls -- *.sh | sed 's/\.sh//' | tr '\n' ' '))"
+
+  local mode bg surface overlay fg muted accent accent2 red green yellow cyan helix
+  # shellcheck source=/dev/null
+  source "$file"
+  mkdir -p "$CUR" "$HOME/.config/helix/themes"
+
+  # kabuk (Quickshell): dosya izlendiği için anında güncellenir
+  cat >"$CUR/colors.json" <<EOF
+{
+  "mode": "$mode",
+  "bg": "#$bg", "surface": "#$surface", "overlay": "#$overlay",
+  "fg": "#$fg", "muted": "#$muted",
+  "accent": "#$accent", "accent2": "#$accent2",
+  "red": "#$red", "green": "#$green", "yellow": "#$yellow", "cyan": "#$cyan"
+}
+EOF
+
+  # Hyprland
+  cat >"$CUR/hypr.lua" <<EOF
+-- dot theme tarafından üretildi ($name)
+return {
+    active_border   = { colors = { "rgba(${accent}ee)", "rgba(${accent2}ee)" }, angle = 45 },
+    inactive_border = "rgba(${overlay}aa)",
+    shadow          = 0x99${bg},
+}
+EOF
+
+  # hyprlock
+  cat >"$CUR/hyprlock.conf" <<EOF
+# dot theme tarafından üretildi ($name)
+\$bg = rgb($bg)
+\$surface = rgb($surface)
+\$fg = rgb($fg)
+\$muted = rgb($muted)
+\$accent = rgb($accent)
+\$red = rgb($red)
+\$yellow = rgb($yellow)
+EOF
+
+  # foot
+  cat >"$CUR/foot.ini" <<EOF
+# dot theme tarafından üretildi ($name)
+[colors-dark]
+background=$bg
+foreground=$fg
+selection-background=$overlay
+selection-foreground=$fg
+cursor=$bg $accent
+regular0=$surface
+regular1=$red
+regular2=$green
+regular3=$yellow
+regular4=$accent
+regular5=$accent2
+regular6=$cyan
+regular7=$muted
+bright0=$overlay
+bright1=$red
+bright2=$green
+bright3=$yellow
+bright4=$accent
+bright5=$accent2
+bright6=$cyan
+bright7=$fg
+EOF
+
+  # fish (sözdizimi renkleri + prompt)
+  cat >"$CUR/colors.fish" <<EOF
+# dot theme tarafından üretildi ($name)
+set -g fish_color_normal $fg
+set -g fish_color_command $accent
+set -g fish_color_keyword $accent2
+set -g fish_color_param $fg
+set -g fish_color_option $cyan
+set -g fish_color_quote $green
+set -g fish_color_redirection $yellow
+set -g fish_color_end $accent2
+set -g fish_color_error $red
+set -g fish_color_comment $muted
+set -g fish_color_operator $yellow
+set -g fish_color_escape $cyan
+set -g fish_color_autosuggestion $muted
+set -g fish_color_valid_path --underline
+set -g fish_color_search_match --background=$overlay
+set -g fish_color_selection --background=$overlay
+set -g fish_pager_color_progress $muted
+set -g fish_pager_color_prefix $accent --bold
+set -g fish_pager_color_completion $fg
+set -g fish_pager_color_description $muted
+set -g dot_c_accent $accent
+set -g dot_c_accent2 $accent2
+set -g dot_c_muted $muted
+set -g dot_c_green $green
+set -g dot_c_red $red
+set -g dot_c_yellow $yellow
+EOF
+
+  # helix: yerleşik bir temayı temel alıp arka planı eşitle
+  cat >"$HOME/.config/helix/themes/dot.toml" <<EOF
+# dot theme tarafından üretildi ($name)
+inherits = "$helix"
+"ui.background" = { bg = "#$bg" }
+EOF
+
+  # Duvar kağıdı: kullanıcının kendi resmi yoksa temadan üret
+  local wp="$CUR/wallpaper.png"
+  if [[ -e $STATE/wallpaper-custom ]]; then
+    wp="$(readlink -f "$STATE/wallpaper-custom")"
+  elif have magick; then
+    magick -size 3840x2160 "radial-gradient:#${surface}-#${bg}" "$wp"
+  fi
+  cat >"$CUR/hyprpaper.conf" <<EOF
+# dot theme tarafından üretildi ($name)
+wallpaper {
+    monitor =
+    path = $wp
+    fit_mode = cover
+}
+EOF
+
+  echo "$name" >"$STATE/theme-name"
+
+  # Çalışan uygulamalara uygula
+  apply_gtk
+  recolor_terminals
+  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    hyprctl reload >/dev/null
+    systemctl --user try-restart hyprpaper.service 2>/dev/null || true
+  fi
+  pkill -USR1 -x hx 2>/dev/null || true
+  echo "Tema uygulandı: $name"
+}
+
+cmd_theme() {
+  case "${1:-}" in
+    "") theme_list ;;
+    --apply-gtk) apply_gtk ;;
+    *) theme_apply "$1" ;;
+  esac
+}
+
+cmd_wallpaper() {
+  [[ $# -ge 1 ]] || die "kullanım: dot wallpaper <dosya> | --reset"
+  mkdir -p "$STATE"
+  if [[ $1 == --reset ]]; then
+    rm -f "$STATE/wallpaper-custom"
+  else
+    [[ -f $1 ]] || die "dosya yok: $1"
+    ln -sfn "$(readlink -f "$1")" "$STATE/wallpaper-custom"
+  fi
+  theme_apply "$(cat "$STATE/theme-name" 2>/dev/null || echo gece)" >/dev/null
+  echo "Duvar kağıdı güncellendi."
+}
+
+# ---------------------------------------------------------------------------
+cmd_update() {
+  echo "==> dotfiles reposu"
+  git -C "$DOT" pull --ff-only || echo "  (git pull atlandı)"
+  echo "==> sistem paketleri"
+  paru -Syu
+  echo "==> config bağlantıları"
+  "$DOT/install.sh" dotfiles
+  have paccache && paccache -rk2 >/dev/null 2>&1 || true
+  cmd_reload
+}
+
+cmd_reload() {
+  [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && hyprctl reload >/dev/null && hyprctl configerrors
+  systemctl --user restart kabuk.service
+  echo "Yeniden yüklendi."
+}
+
+cmd_keys() {
+  have hyprctl || die "hyprctl yok"
+  hyprctl binds -j | jaq -r '
+    .[] | select(.description != "")
+    | [ (if .modmask != 0 then
+           [ (if (.modmask / 64 | floor) % 2 == 1 then "SUPER" else empty end),
+             (if (.modmask / 8  | floor) % 2 == 1 then "ALT"   else empty end),
+             (if (.modmask / 4  | floor) % 2 == 1 then "CTRL"  else empty end),
+             (if .modmask % 2 == 1 then "SHIFT" else empty end) ] | join("+") + "+"
+         else "" end) + .key, .description ]
+    | @tsv' | column -t -s $'\t'
+}
+
+cmd_doctor() {
+  local bad=0
+  ok()  { printf '  \e[32m✓\e[0m %s\n' "$*"; }
+  err() { printf '  \e[31m✗\e[0m %s\n' "$*"; bad=1; }
+
+  echo "Komutlar:"
+  for c in hyprland uwsm uwsm-app qs foot footclient fish hx yazi paru cliphist wl-copy grim slurp satty \
+           wpctl brightnessctl playerctl hyprlock hypridle hyprpaper hyprsunset magick jaq; do
+    have "$c" && ok "$c" || err "$c bulunamadı"
+  done
+
+  echo "Kullanıcı servisleri:"
+  for u in kabuk cliphist hypridle hyprpaper hyprsunset hyprpolkitagent foot-server; do
+    systemctl --user is-active --quiet "$u" && ok "$u" || err "$u çalışmıyor (systemctl --user status $u)"
+  done
+
+  echo "Sistem:"
+  swapon --show=NAME --noheadings 2>/dev/null | grep -q zram && ok "zram aktif" || err "zram aktif değil"
+  [[ -f /etc/makepkg.conf.d/dot.conf ]] && ok "makepkg optimizasyonları" || err "makepkg.conf.d/dot.conf yok"
+  grep -q '^ParallelDownloads' /etc/pacman.conf && ok "pacman paralel indirme" || err "pacman paralel indirme kapalı"
+
+  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    echo "Hyprland config:"
+    local e; e="$(hyprctl configerrors 2>/dev/null)"
+    [[ -z $e || $e == *"no errors"* ]] && ok "hata yok" || { err "config hataları:"; echo "$e"; }
+  fi
+  return $bad
+}
+
+cmd_edit() { cd "$DOT" && exec "${EDITOR:-hx}" .; }
+
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+
+case "${1:-}" in
+  theme)     shift; cmd_theme "$@" ;;
+  wallpaper) shift; cmd_wallpaper "$@" ;;
+  update)    cmd_update ;;
+  reload)    cmd_reload ;;
+  keys)      cmd_keys ;;
+  doctor)    cmd_doctor ;;
+  edit)      cmd_edit ;;
+  ""|-h|--help|help) usage ;;
+  *) die "bilinmeyen komut: $1 (dot --help)" ;;
+esac

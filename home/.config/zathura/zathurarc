@@ -1,0 +1,5 @@
+set selection-clipboard clipboard
+set adjust-open width
+set font "Inter 11"
+set recolor-keephue true
+map <C-r> recolor

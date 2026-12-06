@@ -1,0 +1,18 @@
+# dotfiles: Rust derleme hızlandırmaları
+[build]
+rustc-wrapper = "sccache"          # derleme önbelleği (bağımlılıklar projeler arası paylaşılır)
+
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]   # mold: varsayılan linker'dan kat kat hızlı
+# Sadece bu makinede çalışacak programlar için ek hız:
+# rustflags = ["-C", "link-arg=-fuse-ld=mold", "-C", "target-cpu=native"]
+
+[profile.dev]
+debug = "line-tables-only"         # daha küçük debug bilgisi = daha hızlı link
+
+[profile.dev.package."*"]
+debug = false                      # bağımlılıklarda debug bilgisi yok
+
+[net]
+git-fetch-with-cli = true

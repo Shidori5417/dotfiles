@@ -1,0 +1,14 @@
+[Unit]
+Description=kabuk: dotfiles masaüstü kabuğu (bar, başlatıcı, bildirim, OSD)
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/qs -c kabuk
+Restart=on-failure
+RestartSec=1
+Slice=app-graphical.slice
+
+[Install]
+WantedBy=graphical-session.target

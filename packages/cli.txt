@@ -1,0 +1,43 @@
+# Terminal, kabuk, editör
+foot
+fish
+helix
+yazi
+
+# yazi önizleme bağımlılıkları
+ffmpeg
+7zip
+poppler
+resvg
+imagemagick
+
+# Klasik araçların modern karşılıkları
+eza
+bat
+fd
+ripgrep
+fzf
+zoxide
+atuin
+dust
+duf
+sd
+tealdeer
+procs
+btop
+ouch
+xh
+jaq
+ripgrep-all
+
+# Git
+git-delta
+difftastic
+lazygit
+github-cli
+
+# Medya ve belgeler
+mpv
+imv
+zathura
+zathura-pdf-mupdf

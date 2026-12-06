@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Güç profili: dot-powerprofile [next|power-saver|balanced|performance]
+set -euo pipefail
+profiles=(power-saver balanced performance)
+cur="$(powerprofilesctl get)"
+case "${1:-next}" in
+  next)
+    for i in "${!profiles[@]}"; do [[ ${profiles[$i]} == "$cur" ]] && break; done
+    new="${profiles[$(( (i + 1) % ${#profiles[@]} ))]}"
+    ;;
+  *) new="$1" ;;
+esac
+powerprofilesctl set "$new"
+declare -A tr=([power-saver]="Güç tasarrufu" [balanced]="Dengeli" [performance]="Performans")
+notify-send -a "Güç profili" "${tr[$new]:-$new}"

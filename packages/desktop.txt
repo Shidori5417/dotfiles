@@ -1,0 +1,27 @@
+# Hyprland ve masaüstü
+hyprland
+uwsm
+libnewt
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+hyprlock
+hypridle
+hyprpaper
+hyprsunset
+hyprpolkitagent
+hyprpicker
+qt5-wayland
+qt6-wayland
+adw-gtk-theme
+
+# Kendi masaüstü kabuğumuzun (kabuk) çalıştığı çatı
+quickshell
+
+# Pano, ekran görüntüsü, kayıt
+wl-clipboard
+libnotify
+cliphist
+grim
+slurp
+satty
+gpu-screen-recorder

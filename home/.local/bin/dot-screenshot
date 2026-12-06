@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Ekran görüntüsü: dot-screenshot region|screen|window|edit
+# Görüntü hem panoya kopyalanır hem ~/Resimler/Ekran Görüntüleri altına kaydedilir.
+set -euo pipefail
+
+dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Ekran Görüntüleri"
+mkdir -p "$dir"
+file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+geometry() {
+  case "$1" in
+    region|edit) slurp -d ;;
+    window) hyprctl activewindow -j | jaq -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' ;;
+    screen) hyprctl monitors -j | jaq -r '.[] | select(.focused) | "\(.x),\(.y) \(.width / .scale | floor)x\(.height / .scale | floor)"' ;;
+    *) echo "kullanım: dot-screenshot region|screen|window|edit" >&2; exit 1 ;;
+  esac
+}
+
+geo="$(geometry "${1:-region}")" || exit 0   # seçim iptal edildiyse sessizce çık
+
+if [[ ${1:-} == edit ]]; then
+  grim -g "$geo" - | satty --filename - --output-filename "$file" --copy-command wl-copy \
+    --early-exit --initial-tool brush
+else
+  grim -g "$geo" "$file"
+  wl-copy --type image/png <"$file"
+  notify-send -a "Ekran görüntüsü" -i "$file" "Panoya kopyalandı" "$(basename "$file")"
+fi

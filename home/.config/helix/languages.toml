@@ -1,0 +1,6 @@
+# Rust: kaydederken clippy ile kontrol et
+[language-server.rust-analyzer.config.check]
+command = "clippy"
+
+[language-server.rust-analyzer.config.cargo]
+targetDir = true   # rust-analyzer kendi target dizinini kullansın, cargo build ile kilit çakışmasın

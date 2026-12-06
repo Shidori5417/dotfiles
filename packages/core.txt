@@ -1,0 +1,35 @@
+# Temel sistem ve oturum
+# Satır başındaki # yorumdur; boş satırlar atlanır.
+base-devel
+git
+stow
+man-db
+xdg-user-dirs
+xdg-utils
+pacman-contrib
+rate-mirrors
+zram-generator
+power-profiles-daemon
+polkit
+gnome-keyring
+libsecret
+
+# Ağ / Bluetooth / Ses
+networkmanager
+iwd
+bluez
+bluez-utils
+bluetui
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+wiremix
+playerctl
+brightnessctl
+
+# Fontlar
+ttf-jetbrains-mono-nerd
+inter-font
+noto-fonts
+noto-fonts-emoji

@@ -1,0 +1,61 @@
+# dotfiles: git ayarları
+# Kimlik bilgileri repoda değil: ~/.config/git/local dosyasına yaz:
+#   [user]
+#       name = Ad Soyad
+#       email = sen@ornek.com
+[include]
+    path = ~/.config/git/local
+
+[init]
+    defaultBranch = main
+[core]
+    pager = delta
+    untrackedCache = true
+    fsmonitor = true
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    navigate = true
+    line-numbers = true
+    syntax-theme = ansi
+[diff]
+    algorithm = histogram
+    colorMoved = default
+    tool = difftastic
+[difftool]
+    prompt = false
+[difftool "difftastic"]
+    cmd = difft "$LOCAL" "$REMOTE"
+[pager]
+    difftool = true
+[merge]
+    conflictStyle = zdiff3
+[pull]
+    rebase = true
+[push]
+    autoSetupRemote = true
+    default = current
+[rebase]
+    autoStash = true
+    autoSquash = true
+    updateRefs = true
+[fetch]
+    prune = true
+[rerere]
+    enabled = true
+[branch]
+    sort = -committerdate
+[tag]
+    sort = version:refname
+[column]
+    ui = auto
+[commit]
+    verbose = true
+[help]
+    autocorrect = prompt
+[alias]
+    # Kod yapısını anlayan (AST) diff: difftastic
+    dft = -c diff.external=difft diff
+    dlog = -c diff.external=difft log -p --ext-diff
+    lg = log --graph --pretty=format:'%C(auto)%h%d %s %C(dim)%cr · %an%C(reset)'
+    undo = reset --soft HEAD~1

@@ -1,0 +1,8 @@
+[options]
+background = 14161c
+overlay_font = Inter:11
+suppress_default_binds = false
+
+[binds]
+<Shift+D> = exec rm "$imv_current_file"; close
+c = exec wl-copy < "$imv_current_file"

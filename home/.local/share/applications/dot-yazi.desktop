@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dosyalar (yazi)
+Comment=Terminal dosya yöneticisi
+Icon=system-file-manager
+Exec=footclient -a dot.yazi yazi %u
+MimeType=inode/directory;
+Categories=System;FileManager;

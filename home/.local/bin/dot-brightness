@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Parlaklığı değiştirir ve kabuk OSD'sinde gösterir.  dot-brightness +5% | 5%- | 40%
+set -euo pipefail
+brightnessctl -e4 -n2 set "${1:?kullanım: dot-brightness +5%|5%-}" >/dev/null
+pct=$(( $(brightnessctl get) * 100 / $(brightnessctl max) ))
+qs -c kabuk ipc call osd brightness "$pct" >/dev/null 2>&1 || true

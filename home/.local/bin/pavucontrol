@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Yönlendirici: pavucontrol isteyen uygulamalar wiremix açar
+exec uwsm-app -- footclient -a dot.float -T Ses wiremix "$@"

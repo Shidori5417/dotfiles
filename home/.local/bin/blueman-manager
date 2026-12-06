@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Yönlendirici: blueman-manager isteyen uygulamalar bluetui açar
+exec uwsm-app -- footclient -a dot.float -T Bluetooth bluetui "$@"

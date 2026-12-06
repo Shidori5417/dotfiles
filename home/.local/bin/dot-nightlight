@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Gece ışığını aç/kapat (hyprsunset IPC). Zamanlama hyprsunset.conf'ta.
+set -euo pipefail
+state="${XDG_RUNTIME_DIR:-/tmp}/dot-nightlight"
+if [[ -f $state ]]; then
+  hyprctl hyprsunset identity >/dev/null && rm -f "$state"
+  notify-send -a "Gece ışığı" "Kapalı"
+else
+  hyprctl hyprsunset temperature 4500 >/dev/null && touch "$state"
+  notify-send -a "Gece ışığı" "Açık (4500K)"
+fi

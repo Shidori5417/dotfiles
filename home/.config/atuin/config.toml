@@ -1,0 +1,8 @@
+# dotfiles: atuin kabuk geçmişi (yerel, senkronizasyon kapalı)
+style = "compact"
+inline_height = 20
+search_mode = "fuzzy"
+enter_accept = true
+filter_mode_shell_up_key_binding = "session"
+update_check = false
+auto_sync = false
