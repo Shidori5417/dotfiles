@@ -91,7 +91,10 @@ step_system() {
       /etc/NetworkManager/conf.d/wifi-backend.conf
     warn "Wi-Fi arka ucu iwd yapıldı; yeniden başlatınca geçerli olur."
   else
-    sudo rm -f /etc/NetworkManager/conf.d/wifi-backend.conf
+    local backend=/etc/NetworkManager/conf.d/wifi-backend.conf
+    if [[ -f $backend && ! -L $backend ]] && cmp -s "$DOT/system/etc/NetworkManager/conf.d/wifi-backend.conf" "$backend"; then
+      sudo rm -- "$backend"
+    fi
   fi
   sudo sysctl --system >/dev/null
   sudo systemctl daemon-reload
@@ -119,7 +122,6 @@ step_dotfiles() {
   [[ $moved -gt 0 ]] && warn "$moved dosya yedeklendi: $backup"
 
   stow --no-folding --restow --dir "$DOT" --target "$HOME" home
-  chmod +x "$HOME"/.local/bin/* 2>/dev/null || true
   ok "Config dosyaları bağlandı"
 }
 
